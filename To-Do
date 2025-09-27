@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Professional To-Do — Login & Tasks</title>
+<style>
+  /* ---------------- Base ---------------- */
+  :root{
+    --accent:#e85d04;
+    --soft:#f6f6f8;
+    --muted:#64748b;
+    --card-bg:#ffffff;
+    --danger:#ff6b6b;
+    --success:#16a34a;
+    --primary:#0b74ff;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:Inter, "Segoe UI", Roboto, Arial, sans-serif}
+  html,body{height:100%}
+  body{
+    background: linear-gradient(135deg,#fff7f0,#fff1e6 50%, #fef6f1);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    padding:20px;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    color:#0f172a;
+  }
+
+  /* ---------------- Card ---------------- */
+  .card{
+    width:100%;
+    max-width:920px;
+    display:grid;
+    grid-template-columns: 360px 1fr;
+    gap:0;
+    border-radius:16px;
+    overflow:hidden;
+    box-shadow: 0 14px 40px rgba(15,23,42,0.12);
+    background:rgba(255,255,255,0.9);
+    backdrop-filter: blur(6px);
+  }
+  @media (max-width:900px){
+    .card{grid-template-columns:1fr; max-width:640px;}
+  }
+
+  /* ---------------- Left: Auth ---------------- */
+  .auth {
+    padding:28px;
+    background: linear-gradient(180deg,#fff 0%, #fffefc 100%);
+    border-right:1px solid rgba(15,23,42,0.04);
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    min-height:420px;
+    align-items:stretch;
+  }
+  .brand{
+    font-weight:700;color:var(--accent);font-size:20px;
+  }
+  .subtitle{color:var(--muted);font-size:13px;margin-top:6px}
+  label{font-size:13px;color:#334155;margin-top:10px;display:block}
+  input, select, textarea{
+    width:100%; padding:11px 12px; margin-top:6px;
+    border-radius:10px;border:1px solid #e6e9ef; font-size:14px;
+    background:#fff; outline:none;
+  }
+  input:focus, select:focus, textarea:focus{box-shadow:0 8px 22px rgba(232,93,4,0.06); border-color:var(--accent)}
+  .btn{
+    display:inline-block;padding:11px 14px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;margin-top:12px;
+    transition:transform .12s, box-shadow .12s;
+  }
+  .btn:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(232,93,4,0.12)}
+  .muted{color:var(--muted);font-size:13px}
+  .link{color:var(--accent);cursor:pointer;font-weight:700}
+  .row{display:flex;gap:8px}
+  .small{font-size:13px;color:var(--muted)}
+  .notice{background:#fff8f5;border:1px solid rgba(232,93,4,0.08);padding:10px;border-radius:8px;color:#7a2f00;font-size:13px}
+
+  /* ---------------- Right: Todo ---------------- */
+  .todo {
+    padding:24px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.7), rgba(255,255,255,0.95));
+  }
+  .todoHeader{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .todoTitle{font-weight:800;color:#0f172a;font-size:20px}
+  .welcome{color:var(--muted);font-size:13px}
+
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .controls input[type="text"]{flex:1;min-width:160px;padding:10px;border-radius:10px;border:1px solid #e6e9ef;font-size:14px}
+  .controls input[type="date"]{padding:10px;border-radius:10px;border:1px solid #e6e9ef}
+  .controls button{padding:10px 12px;border-radius:10px;border:none;background:var(--primary);color:white;cursor:pointer;font-weight:700}
+  .controls button:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(11,116,255,0.12)}
+
+  .taskList{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px;max-height:52vh;overflow:auto}
+  .task{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card-bg);padding:12px;border-radius:12px;border:1px solid rgba(15,23,42,0.03);
+    box-shadow:0 6px 14px rgba(2,6,23,0.02);transition:transform .12s,box-shadow .12s;
+  }
+  .task:hover{transform:translateY(-3px)}
+  .taskMain{display:flex;gap:10px;align-items:center;min-width:0}
+  .taskText{font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42ch}
+  .taskMeta{color:var(--muted);font-size:13px}
+  .taskActions{display:flex;gap:8px;align-items:center}
+  select.status{padding:7px;border-radius:8px;border:1px solid #e6e9ef;background:white;font-weight:700;cursor:pointer}
+  button.edit{background:#f3f4f6;border:none;padding:7px 10px;border-radius:8px;cursor:pointer}
+  button.delete{background:var(--danger);border:none;padding:7px 10px;border-radius:8px;color:white;cursor:pointer}
+  .smallinfo{font-size:13px;color:var(--muted)}
+
+  .stats{display:flex;gap:12px;color:#334155;font-weight:700;flex-wrap:wrap}
+
+  /* modal-ish edit box */
+  .editBox{
+    display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px;border:1px dashed rgba(15,23,42,0.06);background:#fff;
+  }
+
+  /* responsive tweaks */
+  @media (max-width:880px){
+    .controls{flex-direction:column;align-items:stretch}
+    .taskText{max-width: 30ch}
+  }
+  @media (max-width:540px){
+    .brand{font-size:18px}
+    .auth{padding:18px}
+    .todo{padding:18px}
+    .controls input[type="text"]{font-size:14px}
+  }
+
+  /* small helper toast (replaces some alerts for nicer UX) */
+  .toast{
+    position:fixed;left:50%;transform:translateX(-50%);bottom:26px;background:#111827;color:white;padding:10px 16px;border-radius:10px;box-shadow:0 8px 22px rgba(2,6,23,0.3);z-index:9999;opacity:0;pointer-events:none;
+    transition:opacity .18s, transform .18s;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);pointer-events:auto}
+</style>
+</head>
+<body>
+
+  <div class="card" role="application" aria-label="ToDo with auth">
+    <!-- AUTH PANEL -->
+    <div class="auth" id="authPanel">
+      <div>
+        <div class="brand">TodoPro</div>
+        <div class="subtitle">A clean, focused place for your tasks — professional and modern.</div>
+      </div>
+
+      <form id="authForm" autocomplete="off" novalidate>
+        <label for="email">Email</label>
+        <input id="email" type="email" placeholder="you@company.com" required>
+
+        <label for="password">Password</label>
+        <input id="password" type="password" placeholder="Enter or set a password" required>
+
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button id="authBtn" class="btn" type="submit">Login</button>
+          <button id="signupBtn" class="btn" type="button" style="background:#0b74ff">Sign up</button>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:10px;align-items:center;">
+          <div class="small">Forgot your password?</div>
+          <div class="link" id="forgotLink">Recover</div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="small">During sign-up you'll be asked for a security question (used only for account recovery).</div>
+        </div>
+      </form>
+
+      <!-- Sign-up extra inputs shown only when signing up -->
+      <div id="signupExtras" style="display:none;margin-top:12px">
+        <label for="secQuestion">Security question (choose one)</label>
+        <select id="secQuestion">
+          <option value="">-- pick a question --</option>
+          <option value="birth">When is your birthday? (YYYY-MM-DD)</option>
+          <option value="pet">What is your pet's name?</option>
+          <option value="city">Which city were you born in?</option>
+        </select>
+
+        <label for="secAnswer">Answer (case-insensitive)</label>
+        <input id="secAnswer" type="text" placeholder="Your answer">
+
+        <div class="notice" style="margin-top:10px">Security answers are stored locally and used only to verify recovery — choose something memorable.</div>
+      </div>
+
+    </div>
+
+    <!-- TODO PANEL -->
+    <div class="todo" id="todoPanel" aria-hidden="true" style="display:none;">
+      <div class="todoHeader">
+        <div>
+          <div class="todoTitle">My Tasks</div>
+          <div class="welcome" id="welcomeLine">Welcome</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="logoutBtn" class="btn" style="background:#111827">Logout</button>
+        </div>
+      </div>
+
+      <div class="controls" aria-label="task controls">
+        <input id="taskInput" type="text" placeholder="Add a task (e.g. Finish report)">
+        <input id="taskDate" type="date" aria-label="task date">
+        <button id="addTaskBtn">Add</button>
+      </div>
+
+      <ul id="taskList" class="taskList" aria-live="polite"></ul>
+
+      <div class="stats">
+        <div id="statTotal">Total: 0</div>
+        <div id="statCompleted">Completed: 0</div>
+        <div id="statPending">Pending: 0</div>
+        <div id="statUnfinished">Unfinished: 0</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ---------------- Helpers & keys ---------------- */
+function toast(msg, ms=2200){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(()=> el.classList.remove('show'), ms);
+}
+
+/* localStorage user keys */
+function uKey(email){ return 'todo_user__' + encodeURIComponent(email.toLowerCase()); }
+function tasksKey(email){ return 'todo_tasks__' + encodeURIComponent(email.toLowerCase()); }
+function secKey(email){ return 'todo_sec__' + encodeURIComponent(email.toLowerCase()); }
+
+/* ---------------- UI elems ---------------- */
+const authForm = document.getElementById('authForm');
+const authBtn = document.getElementById('authBtn');
+const signupBtn = document.getElementById('signupBtn');
+const emailEl = document.getElementById('email');
+const passEl = document.getElementById('password');
+const signupExtras = document.getElementById('signupExtras');
+const secQuestionEl = document.getElementById('secQuestion');
+const secAnswerEl = document.getElementById('secAnswer');
+const forgotLink = document.getElementById('forgotLink');
+
+const authPanel = document.getElementById('authPanel');
+const todoPanel = document.getElementById('todoPanel');
+const welcomeLine = document.getElementById('welcomeLine');
+const logoutBtn = document.getElementById('logoutBtn');
+
+const taskInput = document.getElementById('taskInput');
+const taskDate = document.getElementById('taskDate');
+const addTaskBtn = document.getElementById('addTaskBtn');
+const taskListEl = document.getElementById('taskList');
+
+const statTotal = document.getElementById('statTotal');
+const statCompleted = document.getElementById('statCompleted');
+const statPending = document.getElementById('statPending');
+const statUnfinished = document.getElementById('statUnfinished');
+
+let currentUser = null; // normalized email string
+let tasks = [];         // loaded tasks for current user
+
+/* ---------------- Validation ---------------- */
+function isValidEmail(email){
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+/* ---------------- Auth flow ---------------- */
+/* Mode: clicking Sign up shows extra inputs. Login uses only email+password. */
+let signingUp = false;
+signupBtn.addEventListener('click', () => {
+  signingUp = !signingUp;
+  signupExtras.style.display = signingUp ? 'block' : 'none';
+  signupBtn.textContent = signingUp ? 'Cancel' : 'Sign up';
+  authBtn.textContent = signingUp ? 'Create Account' : 'Login';
+  if(signingUp) {
+    secQuestionEl.focus();
+  } else {
+    emailEl.focus();
+  }
+});
+
+/* Create account or login */
+authForm.addEventListener('submit', function(e){
+  e.preventDefault();
+  const email = (emailEl.value || '').trim().toLowerCase();
+  const pass = (passEl.value || '').trim();
+
+  if(!isValidEmail(email)){
+    alert('⚠️ Please enter a valid email address.');
+    emailEl.focus();
+    return;
+  }
+  if(pass.length < 4){
+    alert('⚠️ Password must be at least 4 characters.');
+    passEl.focus();
+    return;
+  }
+
+  const u = uKey(email);
+  const s = secKey(email);
+
+  if(signingUp){
+    // Sign-up flow
+    // check if account exists
+    if(localStorage.getItem(u)){
+      alert('⚠️ Account already exists. Redirecting to login.');
+      signingUp = false;
+      signupExtras.style.display = 'none';
+      signupBtn.textContent = 'Sign up';
+      authBtn.textContent = 'Login';
+      emailEl.focus();
+      return;
+    }
+    // require security question and answer
+    const q = secQuestionEl.value;
+    const a = (secAnswerEl.value || '').trim();
+    if(!q || !a){
+      alert('⚠️ Please choose a security question and provide an answer.');
+      secQuestionEl.focus();
+      return;
+    }
+    // Save user credential and security Q/A, init tasks
+    localStorage.setItem(u, pass);
+    localStorage.setItem(s, JSON.stringify({q, a: a.toLowerCase().trim()}));
+    localStorage.setItem(tasksKey(email), JSON.stringify([]));
+    // Log them in
+    toast('Account created — logged in');
+    signinUser(email);
+  } else {
+    // Login flow
+    const stored = localStorage.getItem(u);
+    if(!stored){
+      alert('❌ No account found for that email. Please sign up first.');
+      return;
+    }
+    if(stored !== pass){
+      alert('❌ Incorrect password.');
+      passEl.focus();
+      return;
+    }
+    toast('Login successful');
+    signinUser(email);
+  }
+});
+
+/* Forgot password flow — verify security question then reset */
+forgotLink.addEventListener('click', function(){
+  const email = (emailEl.value || '').trim().toLowerCase();
+  if(!email || !isValidEmail(email)){
+    alert('Please enter your registered email above to recover password.');
+    emailEl.focus();
+    return;
+  }
+  const s = secKey(email);
+  const saved = localStorage.getItem(s);
+  if(!saved){
+    alert('No recovery info found for this email. If you haven\'t signed up, please sign up.');
+    return;
+  }
+  const {q, a} = JSON.parse(saved);
+  // prompt user with question
+  const answer = prompt('Security question:\n' + questionLabel(q) + '\n\nPlease enter your answer (case-insensitive):');
+  if(answer === null) return; // cancelled
+  if((answer || '').trim().toLowerCase() !== (a || '').toLowerCase()){
+    alert('❌ Answer incorrect. Cannot reset password.');
+    return;
+  }
+  // allow set new password
+  let newPass = prompt('Answer verified. Enter a new password (min 4 chars):');
+  if(newPass === null) return;
+  newPass = (newPass || '').trim();
+  if(newPass.length < 4){
+    alert('Password too short. Try again via "Forgot" link.');
+    return;
+  }
+  localStorage.setItem(uKey(email), newPass);
+  alert('✅ Password reset successful. Use your new password to login.');
+});
+
+/* helper for humanizing question code */
+function questionLabel(code){
+  if(code==='birth') return "When is your birthday? (YYYY-MM-DD)";
+  if(code==='pet') return "What is your pet's name?";
+  if(code==='city') return "Which city were you born in?";
+  return code;
+}
+
+/* sign in and show todo */
+function signinUser(email){
+  currentUser = email.toLowerCase();
+  authPanel.style.display = 'none';
+  todoPanel.style.display = 'block';
+  welcomeLine.textContent = `Logged in as ${currentUser}`;
+  loadTasks();
+  // clear auth inputs
+  passEl.value = '';
+  secAnswerEl.value = '';
+  signupExtras.style.display = 'none';
+  signingUp = false;
+}
+
+/* logout */
+logoutBtn.addEventListener('click', function(){
+  if(!confirm('Log out?')) return;
+  currentUser = null;
+  tasks = [];
+  taskListEl.innerHTML = '';
+  authPanel.style.display = 'block';
+  todoPanel.style.display = 'none';
+  emailEl.value = '';
+  passEl.value = '';
+  emailEl.focus();
+});
+
+/* ---------------- Tasks: load/save/render ---------------- */
+function loadTasks(){
+  if(!currentUser) return;
+  const raw = localStorage.getItem(tasksKey(currentUser));
+  tasks = raw ? JSON.parse(raw) : [];
+  renderTasks();
+  updateStats();
+}
+
+function saveTasks(){
+  if(!currentUser) return;
+  localStorage.setItem(tasksKey(currentUser), JSON.stringify(tasks));
+}
+
+/* Add task button */
+addTaskBtn.addEventListener('click', () => handleAddOrEdit());
+taskInput.addEventListener('keydown', e => { if(e.key==='Enter') handleAddOrEdit(); });
+
+let editingId = null; // if set, we are editing that task id
+
+function handleAddOrEdit(){
+  const text = (taskInput.value || '').trim();
+  const dateVal = (taskDate.value || '').trim();
+
+  // validations: both fields required
+  if(!text && !dateVal){
+    alert('⚠️ Please enter a task and select a date.');
+    taskInput.focus();
+    return;
+  }
+  if(!text){
+    alert('⚠️ Please enter a task description.');
+    taskInput.focus();
+    return;
+  }
+  if(!dateVal){
+    alert('⚠️ Please select a date.');
+    taskDate.focus();
+    return;
+  }
+
+  const selected = new Date(dateVal);
+  const today = new Date(); today.setHours(0,0,0,0);
+  if(selected < today){
+    alert('⛔ Date already expired. Choose today or future.');
+    taskDate.focus();
+    return;
+  }
+
+  // duplicate: same text + date (case-insensitive)
+  const dup = tasks.some(t => t.text.toLowerCase() === text.toLowerCase() && t.date === dateVal && (editingId ? t.id !== editingId : true));
+  if(dup){
+    alert('❌ Task already added for that date.');
+    taskInput.focus();
+    return;
+  }
+
+  if(editingId){
+    // update existing
+    const i = tasks.findIndex(x=>x.id===editingId);
+    if(i!==-1){
+      tasks[i].text = text;
+      tasks[i].date = dateVal;
+      tasks[i].updated = Date.now();
+      toast('Task updated');
+    }
+    editingId = null;
+    addTaskBtn.textContent = 'Add';
+  } else {
+    // new
+    const t = { id: Date.now() + Math.floor(Math.random()*1000), text, date: dateVal, status: 'Pending', created: Date.now() };
+    tasks.unshift(t);
+    toast('Task added');
+  }
+
+  saveTasks();
+  renderTasks();
+  updateStats();
+  taskInput.value=''; taskDate.value='';
+  taskInput.focus();
+}
+
+/* render tasks */
+function renderTasks(){
+  taskListEl.innerHTML = '';
+  if(tasks.length === 0){
+    const li = document.createElement('li'); li.className='task';
+    li.innerHTML = `<div class="taskMain" style="justify-content:center"><div class="smallinfo">No tasks yet — add one above.</div></div>`;
+    taskListEl.appendChild(li); return;
+  }
+
+  tasks.forEach(t => {
+    const li = document.createElement('li'); li.className='task';
+    li.dataset.id = t.id;
+
+    const main = document.createElement('div'); main.className='taskMain';
+    const txt = document.createElement('div'); txt.className='taskText'; txt.textContent = t.text;
+    const meta = document.createElement('div'); meta.className='taskMeta'; meta.textContent = ` • ${t.date}`;
+    main.appendChild(txt); main.appendChild(meta);
+
+    const actions = document.createElement('div'); actions.className='taskActions';
+    // status select
+    const sel = document.createElement('select'); sel.className='status';
+    ['Pending','Completed','Unfinished'].forEach(s => {
+      const o = document.createElement('option'); o.value = s; o.textContent = s;
+      if(t.status === s) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', () => {
+      t.status = sel.value;
+      saveTasks();
+      updateStats();
+    });
+
+    // edit
+    const editBtn = document.createElement('button'); editBtn.className='edit'; editBtn.textContent = 'Edit';
+    editBtn.addEventListener('click', ()=> {
+      // populate inputs and switch to edit mode
+      editingId = t.id;
+      taskInput.value = t.text;
+      taskDate.value = t.date;
+      addTaskBtn.textContent = 'Save';
+      taskInput.focus();
+      toast('Editing task — make changes and click Save');
+    });
+
+    // delete
+    const delBtn = document.createElement('button'); delBtn.className='delete'; delBtn.textContent = 'Delete';
+    delBtn.addEventListener('click', ()=> {
+      if(!confirm(`You are deleting: "${t.text}"\n\nProceed?`)) return;
+      tasks = tasks.filter(x=>x.id!==t.id);
+      saveTasks();
+      renderTasks();
+      updateStats();
+      toast('Task deleted');
+    });
+
+    actions.appendChild(sel);
+    actions.appendChild(editBtn);
+    actions.appendChild(delBtn);
+
+    li.appendChild(main);
+    li.appendChild(actions);
+    taskListEl.appendChild(li);
+  });
+}
+
+/* stats */
+function updateStats(){
+  const total = tasks.length;
+  const completed = tasks.filter(t=>t.status==='Completed').length;
+  const pending = tasks.filter(t=>t.status==='Pending').length;
+  const unfinished = tasks.filter(t=>t.status==='Unfinished').length;
+  statTotal.textContent = `Total: ${total}`;
+  statCompleted.textContent = `Completed: ${completed}`;
+  statPending.textContent = `Pending: ${pending}`;
+  statUnfinished.textContent = `Unfinished: ${unfinished}`;
+}
+
+/* initial focus & accessibility niceties */
+emailEl.focus();
+
+/* optional: keyboard shortcut: Ctrl+Enter to add task quickly when logged in */
+document.addEventListener('keydown', (e) => {
+  if(e.ctrlKey && e.key === 'Enter' && todoPanel.style.display === 'block'){
+    handleAddOrEdit();
+  }
+});
+</script>
+</body>
+</html>
